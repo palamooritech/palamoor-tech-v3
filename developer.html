@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palamoor Tech - Terminal Interface</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Source+Code+Pro:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #7d8590;
+            --accent-green: #00d26a;
+            --accent-blue: #58a6ff;
+            --accent-orange: #ff8c00;
+            --accent-red: #f85149;
+            --accent-yellow: #ffd43b;
+            --accent-purple: #a371f7;
+            --border: #30363d;
+            --cursor: #00ff00;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        /* Terminal cursor */
+        .terminal-cursor {
+            position: fixed;
+            width: 2px;
+            height: 20px;
+            background: var(--cursor);
+            z-index: 10000;
+            pointer-events: none;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Window chrome */
+        .window {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .window-header {
+            background: var(--bg-tertiary);
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .control-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .control-dot.close { background: #ff5f56; }
+        .control-dot.minimize { background: #ffbd2e; }
+        .control-dot.maximize { background: #27ca3f; }
+
+        .window-title {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .window-content {
+            padding: 1rem;
+            background: var(--bg-dark);
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: var(--bg-dark);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem;
+        }
+
+        .nav-terminal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .nav-header {
+            background: var(--bg-tertiary);
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-content {
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-placeholder {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-tertiary);
+            border: 1px dashed var(--text-secondary);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .terminal-prompt {
+            color: var(--accent-green);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            font-size: 13px;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-blue);
+        }
+
+        .nav-links a::before {
+            content: '> ';
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-links a:hover::before {
+            opacity: 1;
+        }
+
+        /* Main container */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 6rem 1rem 2rem;
+        }
+
+        /* Hero terminal */
+        .hero {
+            margin-bottom: 2rem;
+        }
+
+        .terminal-line {
+            margin: 0.25rem 0;
+            font-family: 'Source Code Pro', monospace;
+        }
+
+        .prompt {
+            color: var(--accent-green);
+        }
+
+        .command {
+            color: var(--accent-blue);
+        }
+
+        .output {
+            color: var(--text-primary);
+            margin-left: 2rem;
+        }
+
+        .comment {
+            color: var(--text-secondary);
+        }
+
+        .string {
+            color: var(--accent-yellow);
+        }
+
+        .number {
+            color: var(--accent-orange);
+        }
+
+        .error {
+            color: var(--accent-red);
+        }
+
+        .success {
+            color: var(--accent-green);
+        }
+
+        .purple {
+            color: var(--accent-purple);
+        }
+
+        /* ASCII Art */
+        .ascii-art {
+            color: var(--accent-green);
+            font-size: 12px;
+            line-height: 1.2;
+            margin: 1rem 0;
+            white-space: pre;
+        }
+
+        /* Project windows */
+        .projects-section {
+            margin: 2rem 0;
+        }
+
+        .project-window {
+            margin-bottom: 1.5rem;
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .project-title {
+            color: var(--accent-blue);
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .status-indicator {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .status-development {
+            background: rgba(255, 212, 59, 0.2);
+            color: var(--accent-yellow);
+            border: 1px solid var(--accent-yellow);
+        }
+
+        .status-active {
+            background: rgba(0, 210, 106, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .status-discontinued {
+            background: rgba(248, 81, 73, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .file-tree {
+            margin: 1rem 0;
+            font-size: 13px;
+        }
+
+        .tree-item {
+            margin: 0.25rem 0;
+            padding-left: 1rem;
+            position: relative;
+        }
+
+        .tree-item::before {
+            content: '├── ';
+            color: var(--text-secondary);
+            position: absolute;
+            left: 0;
+        }
+
+        .tree-item:last-child::before {
+            content: '└── ';
+        }
+
+        .folder {
+            color: var(--accent-blue);
+        }
+
+        .file {
+            color: var(--text-primary);
+        }
+
+        /* Code blocks */
+        .code-block {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .filename {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .line-numbers {
+            color: var(--text-secondary);
+            margin-right: 1rem;
+            user-select: none;
+            text-align: right;
+            width: 2rem;
+            display: inline-block;
+        }
+
+        /* Team section */
+        .team-section {
+            margin: 2rem 0;
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1rem;
+        }
+
+        .team-member {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+        }
+
+        /* Stats display */
+        .stats-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .stat-window {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+        }
+
+        .stat-value {
+            color: var(--accent-green);
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 0.5rem;
+        }
+
+        /* Contact terminal */
+        .contact-section {
+            margin: 2rem 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .main-container {
+                padding: 5rem 0.5rem 1rem;
+            }
+            
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-display {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Matrix rain effect */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.03;
+        }
+
+        /* Typing animation */
+        .typing {
+            animation: typing 3s steps(40) 1s both;
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 2px solid var(--cursor);
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        /* Progress bars */
+        .progress-bar {
+            background: var(--bg-tertiary);
+            height: 4px;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+            transition: width 2s ease;
+        }
+
+        /* System info */
+        .system-info {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.5rem;
+            margin: 1rem 0;
+            font-size: 11px;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 4rem;
+            padding: 2rem 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer-content {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal-cursor"></div>
+    <canvas class="matrix-bg"></canvas>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-terminal">
+            <div class="nav-header">
+                <div class="window-controls">
+                    <div class="control-dot close"></div>
+                    <div class="control-dot minimize"></div>
+                    <div class="control-dot maximize"></div>
+                </div>
+                <span class="window-title">terminal@palamoor-tech</span>
+            </div>
+            <div class="nav-content">
+                <div class="logo-container">
+                    <div class="logo-placeholder">PT</div>
+                    <span class="terminal-prompt">palamoor@tech:~$</span>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="#home">./home</a></li>
+                    <li><a href="#projects">ls -la projects/</a></li>
+                    <li><a href="#team">cat team.json</a></li>
+                    <li><a href="#contact">ping --connect</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Hero Terminal -->
+        <section id="home" class="hero">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">palamoor_tech_init.sh</span>
+                </div>
+                <div class="window-content">
+                    <div class="ascii-art">
+██████╗  █████╗ ██╗      █████╗ ███╗   ███╗ ██████╗  ██████╗ ██████╗ 
+██╔══██╗██╔══██╗██║     ██╔══██╗████╗ ████║██╔═══██╗██╔═══██╗██╔══██╗
+██████╔╝███████║██║     ███████║██╔████╔██║██║   ██║██║   ██║██████╔╝
+██╔═══╝ ██╔══██║██║     ██╔══██║██║╚██╔╝██║██║   ██║██║   ██║██╔══██╗
+██║     ██║  ██║███████╗██║  ██║██║ ╚═╝ ██║╚██████╔╝╚██████╔╝██║  ██║
+╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
+████████╗███████╗ ██████╗██╗  ██╗
+╚══██╔══╝██╔════╝██╔════╝██║  ██║
+   ██║   █████╗  ██║     ███████║
+   ██║   ██╔══╝  ██║     ██╔══██║
+   ██║   ███████╗╚██████╗██║  ██║
+   ╚═╝   ╚══════╝ ╚═════╝╚═╝  ╚═╝</div>
+                    
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">cat company_vision.md</span>
+                    </div>
+                    <div class="output">
+                        <div class="terminal-line"># Palamoor Tech - AI Development Laboratory</div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line">## Mission Statement</div>
+                        <div class="terminal-line">Building intelligent AI solutions for businesses emerging from</div>
+                        <div class="terminal-line">Tier-2 and Tier-3 India, democratizing technology at grassroots level</div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line">## Core Values</div>
+                        <div class="terminal-line"><span class="success">✓</span> Data-oriented approach to problem solving</div>
+                        <div class="terminal-line"><span class="success">✓</span> AI-first development philosophy</div>
+                        <div class="terminal-line"><span class="success">✓</span> Grassroots innovation focus</div>
+                        <div class="terminal-line"><span class="success">✓</span> Social impact through technology</div>
+                    </div>
+                    
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">./get_company_stats.py</span>
+                    </div>
+                    <div class="output">
+                        <div class="terminal-line"><span class="comment"># Initializing company metrics...</span></div>
+                        <div class="terminal-line"><span class="success">✓</span> <span class="number">5</span> innovative AI platforms deployed/in development</div>
+                        <div class="terminal-line"><span class="success">✓</span> <span class="number">20+</span> years combined founder experience</div>
+                        <div class="terminal-line"><span class="success">✓</span> <span class="number">4</span> dedicated team members</div>
+                        <div class="terminal-line"><span class="success">✓</span> Multiple client segments: Civil societies, Legal consultants, Startups</div>
+                        <div class="terminal-line"><span class="success">✓</span> Government partnership established</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- System Stats -->
+        <div class="stats-display">
+            <div class="stat-window">
+                <div class="stat-value">05</div>
+                <div class="stat-label">AI PROJECTS</div>
+                <div class="system-info">
+                    Active development & deployed solutions
+                </div>
+            </div>
+            
+            <div class="stat-window">
+                <div class="stat-value">20+</div>
+                <div class="stat-label">YEARS EXPERIENCE</div>
+                <div class="system-info">
+                    Combined founder expertise in tech
+                </div>
+            </div>
+            
+            <div class="stat-window">
+                <div class="stat-value">04</div>
+                <div class="stat-label">TEAM MEMBERS</div>
+                <div class="system-info">
+                    CEO, CTO + 2 Engineers
+                </div>
+            </div>
+            
+            <div class="stat-window">
+                <div class="stat-value">3+</div>
+                <div class="stat-label">CLIENT SEGMENTS</div>
+                <div class="system-info">
+                    Legal, NGO, Startup sectors
+                </div>
+            </div>
+        </div>
+
+        <!-- Projects Section -->
+        <section id="projects" class="projects-section">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">projects_directory.sh</span>
+                </div>
+                <div class="window-content">
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">ls -la /projects --verbose --all</span>
+                    </div>
+                    <div class="output">
+                        <div class="terminal-line"><span class="comment"># Scanning all project repositories...</span></div>
+                        <div class="terminal-line">total <span class="number">5</span> projects</div>
+                        <div class="terminal-line"></div>
+                        
+                        <!-- Kairoku Project -->
+                        <div class="project-window">
+                            <div class="project-header">
+                                <div class="project-title">./kairoku - Legal AI Platform</div>
+                                <div class="status-indicator status-active">ACTIVE DEVELOPMENT</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">cat kairoku/README.md</span>
+                            </div>
+                            
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">project_specification.md</span>
+                                </div>
+                                <div class="terminal-line"><span class="line-numbers">1</span><span class="comment"># Kairoku - Comprehensive Legal Practice Management Platform</span></div>
+                                <div class="terminal-line"><span class="line-numbers">2</span></div>
+                                <div class="terminal-line"><span class="line-numbers">3</span>## Overview</div>
+                                <div class="terminal-line"><span class="line-numbers">4</span>Next-generation legal practice management system designed for law firms</div>
+                                <div class="terminal-line"><span class="line-numbers">5</span>to efficiently manage files, track follow-ups, and monitor responses.</div>
+                                <div class="terminal-line"><span class="line-numbers">6</span>Evolution of our earlier Magnum platform with enhanced AI capabilities.</div>
+                                <div class="terminal-line"><span class="line-numbers">7</span></div>
+                                <div class="terminal-line"><span class="line-numbers">8</span>## Core Features</div>
+                                <div class="terminal-line"><span class="line-numbers">9</span>- <span class="success">Intelligent File Management:</span> AI-powered document organization & search</div>
+                                <div class="terminal-line"><span class="line-numbers">10</span>- <span class="success">Follow-up Tracker:</span> Automated reminders and deadline management</div>
+                                <div class="terminal-line"><span class="line-numbers">11</span>- <span class="success">Response Monitoring:</span> Real-time tracking of case communications</div>
+                                <div class="terminal-line"><span class="line-numbers">12</span>- <span class="success">RAG-Powered Search:</span> Semantic search across entire case history</div>
+                                <div class="terminal-line"><span class="line-numbers">13</span>- <span class="success">Client Portal:</span> Secure client communication and document sharing</div>
+                                <div class="terminal-line"><span class="line-numbers">14</span></div>
+                                <div class="terminal-line"><span class="line-numbers">15</span>## Technology Stack</div>
+                                <div class="terminal-line"><span class="line-numbers">16</span>Backend: Python, FastAPI, PostgreSQL, Redis</div>
+                                <div class="terminal-line"><span class="line-numbers">17</span>Frontend: React, TypeScript, Material-UI</div>
+                                <div class="terminal-line"><span class="line-numbers">18</span>AI/ML: TensorFlow, RAG, Custom NLP pipelines</div>
+                                <div class="terminal-line"><span class="line-numbers">19</span>Deployment: Docker, Kubernetes, AWS</div>
+                                <div class="terminal-line"><span class="line-numbers">20</span></div>
+                                <div class="terminal-line"><span class="line-numbers">21</span>## Target Market</div>
+                                <div class="terminal-line"><span class="line-numbers">22</span>Primary: Legal consultants and law firms across India</div>
+                                <div class="terminal-line"><span class="line-numbers">23</span>Focus: Tier-2 and Tier-3 city legal practitioners</div>
+                            </div>
+                            
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 75%;"></div>
+                            </div>
+                            <div class="terminal-line"><span class="comment"># Development Progress: 75% Complete</span></div>
+                        </div>
+
+                        <!-- Nirvaha Project -->
+                        <div class="project-window">
+                            <div class="project-header">
+                                <div class="project-title">./nirvaha - Social Impact Platform</div>
+                                <div class="status-indicator status-active">GOVERNMENT PARTNERSHIP</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">describe nirvaha --details</span>
+                            </div>
+                            
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">nirvaha_platform.md</span>
+                                </div>
+                                <div class="terminal-line"><span class="line-numbers">1</span><span class="comment"># Nirvaha - Child Welfare Digital Ecosystem</span></div>
+                                <div class="terminal-line"><span class="line-numbers">2</span></div>
+                                <div class="terminal-line"><span class="line-numbers">3</span>## Mission</div>
+                                <div class="terminal-line"><span class="line-numbers">4</span>Digital platform to document, track, and support post-rescue</div>
+                                <div class="terminal-line"><span class="line-numbers">5</span>rehabilitation and reintegration of child labor survivors in Telangana.</div>
+                                <div class="terminal-line"><span class="line-numbers">6</span></div>
+                                <div class="terminal-line"><span class="line-numbers">7</span>## Key Features</div>
+                                <div class="terminal-line"><span class="line-numbers">8</span>- <span class="success">Case Documentation:</span> Comprehensive survivor case management</div>
+                                <div class="terminal-line"><span class="line-numbers">9</span>- <span class="success">Progress Tracking:</span> Real-time rehabilitation monitoring</div>
+                                <div class="terminal-line"><span class="line-numbers">10</span>- <span class="success">Multi-stakeholder Platform:</span> NGOs, Government, Family coordination</div>
+                                <div class="terminal-line"><span class="line-numbers">11</span>- <span class="success">Impact Analytics:</span> Data-driven insights for policy makers</div>
+                                <div class="terminal-line"><span class="line-numbers">12</span>- <span class="success">Mobile-First:</span> Field worker accessibility across rural areas</div>
+                                <div class="terminal-line"><span class="line-numbers">13</span></div>
+                                <div class="terminal-line"><span class="line-numbers">14</span>## Partnership</div>
+                                <div class="terminal-line"><span class="line-numbers">15</span>Government of Telangana - Department of Women & Child Welfare</div>
+                                <div class="terminal-line"><span class="line-numbers">16</span>Coverage: 15+ districts across Telangana</div>
+                                <div class="terminal-line"><span class="line-numbers">17</span>Impact: Supporting 1000+ children annually</div>
+                                <div class="terminal-line"><span class="line-numbers">18</span></div>
+                                <div class="terminal-line"><span class="line-numbers">19</span>## Tech Stack</div>
+                                <div class="terminal-line"><span class="line-numbers">20</span>Backend: Python, Golang, MongoDB</div>
+                                <div class="terminal-line"><span class="line-numbers">21</span>Mobile: Flutter (iOS/Android)</div>
+                                <div class="terminal-line"><span class="line-numbers">22</span>Analytics: Python ML pipelines</div>
+                            </div>
+                            
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 60%;"></div>
+                            </div>
+                            <div class="terminal-line"><span class="comment"># Deployment Progress: 60% Complete</span></div>
+                        </div>
+
+                        <!-- Fakt Check Project -->
+                        <div class="project-window">
+                            <div class="project-header">
+                                <div class="project-title">./fakt-check - Media Bias Analyzer</div>
+                                <div class="status-indicator status-development">IN DEVELOPMENT</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">python3 fakt_check.py --info</span>
+                            </div>
+                            
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">fakt_check_analyzer.py</span>
+                                </div>
+                                <div class="terminal-line"><span class="line-numbers">1</span><span class="comment"># Fakt Check - AI-Powered News Bias Detection Tool</span></div>
+                                <div class="terminal-line"><span class="line-numbers">2</span></div>
+                                <div class="terminal-line"><span class="line-numbers">3</span>## Purpose</div>
+                                <div class="terminal-line"><span class="line-numbers">4</span>Analyzes news articles to detect political bias and measure</div>
+                                <div class="terminal-line"><span class="line-numbers">5</span>how much content leans towards specific political parties.</div>
+                                <div class="terminal-line"><span class="line-numbers">6</span>Promoting media literacy and informed citizenship.</div>
+                                <div class="terminal-line"><span class="line-numbers">7</span></div>
+                                <div class="terminal-line"><span class="line-numbers">8</span>## Core Capabilities</div>
+                                <div class="terminal-line"><span class="line-numbers">9</span>- <span class="success">Bias Detection:</span> ML models identify political leaning</div>
+                                <div class="terminal-line"><span class="line-numbers">10</span>- <span class="success">Sentiment Analysis:</span> Measure tone and emotional content</div>
+                                <div class="terminal-line"><span class="line-numbers">11</span>- <span class="success">Party Affiliation Score:</span> Quantify political alignment</div>
+                                <div class="terminal-line"><span class="line-numbers">12</span>- <span class="success">Fact Verification:</span> Cross-reference claims with databases</div>
+                                <div class="terminal-line"><span class="line-numbers">13</span>- <span class="success">Transparency Reports:</span> Visual bias indicators for readers</div>
+                                <div class="terminal-line"><span class="line-numbers">14</span></div>
+                                <div class="terminal-line"><span class="line-numbers">15</span>## Technology</div>
+                                <div class="terminal-line"><span class="line-numbers">16</span>NLP: TensorFlow, BERT, Custom transformers</div>
+                                <div class="terminal-line"><span class="line-numbers">17</span>Backend: Python, FastAPI</div>
+                                <div class="terminal-line"><span class="line-numbers">18</span>Frontend: React dashboard</div>
+                                <div class="terminal-line"><span class="line-numbers">19</span>Data Processing: Real-time news scraping & analysis</div>
+                            </div>
+                            
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 40%;"></div>
+                            </div>
+                            <div class="terminal-line"><span class="comment"># Development Progress: 40% Complete</span></div>
+                        </div>
+
+                        <!-- Credo Project -->
+                        <div class="project-window">
+                            <div class="project-header">
+                                <div class="project-title">./credo - Freelancer Productivity Suite</div>
+                                <div class="status-indicator status-development">IN DEVELOPMENT</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">npm run credo:info</span>
+                            </div>
+                            
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">credo_platform.json</span>
+                                </div>
+                                <div class="terminal-line"><span class="line-numbers">1</span>{</div>
+                                <div class="terminal-line"><span class="line-numbers">2</span>  <span class="string">"name"</span>: <span class="string">"Credo"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">3</span>  <span class="string">"description"</span>: <span class="string">"Freelancer Time-Slot Booking & Productivity Suite"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">4</span>  <span class="string">"target_users"</span>: [</div>
+                                <div class="terminal-line"><span class="line-numbers">5</span>    <span class="string">"Independent Freelancers"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">6</span>    <span class="string">"Consultants"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">7</span>    <span class="string">"Service Professionals"</span></div>
+                                <div class="terminal-line"><span class="line-numbers">8</span>  ],</div>
+                                <div class="terminal-line"><span class="line-numbers">9</span>  <span class="string">"features"</span>: {</div>
+                                <div class="terminal-line"><span class="line-numbers">10</span>    <span class="string">"calendar_management"</span>: <span class="string">"Smart scheduling with availability sync"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">11</span>    <span class="string">"booking_system"</span>: <span class="string">"Client self-service appointment booking"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">12</span>    <span class="string">"productivity_tools"</span>: <span class="string">"Time tracking, invoicing, analytics"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">13</span>    <span class="string">"payment_integration"</span>: <span class="string">"Automated payment collection"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">14</span>    <span class="string">"client_management"</span>: <span class="string">"CRM features for freelancers"</span></div>
+                                <div class="terminal-line"><span class="line-numbers">15</span>  },</div>
+                                <div class="terminal-line"><span class="line-numbers">16</span>  <span class="string">"tech_stack"</span>: {</div>
+                                <div class="terminal-line"><span class="line-numbers">17</span>    <span class="string">"frontend"</span>: <span class="string">"React, TypeScript"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">18</span>    <span class="string">"backend"</span>: <span class="string">"Golang, PostgreSQL"</span>,</div>
+                                <div class="terminal-line"><span class="line-numbers">19</span>    <span class="string">"mobile"</span>: <span class="string">"Flutter"</span></div>
+                                <div class="terminal-line"><span class="line-numbers">20</span>  },</div>
+                                <div class="terminal-line"><span class="line-numbers">21</span>  <span class="string">"status"</span>: <span class="string">"Active Development"</span></div>
+                                <div class="terminal-line"><span class="line-numbers">22</span>}</div>
+                            </div>
+                            
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: 55%;"></div>
+                            </div>
+                            <div class="terminal-line"><span class="comment"># Development Progress: 55% Complete</span></div>
+                        </div>
+
+                        <!-- Magnum Project (Discontinued) -->
+                        <div class="project-window">
+                            <div class="project-header">
+                                <div class="project-title">./magnum - Legacy File Management [ARCHIVED]</div>
+                                <div class="status-indicator status-discontinued">DISCONTINUED</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">git log magnum --oneline -n 5</span>
+                            </div>
+                            
+                            <div class="code-block">
+                                <div class="terminal-line"><span class="purple">a3f8d2c</span> <span class="comment">(HEAD -> archived)</span> Final commit: Migrating to Kairoku</div>
+                                <div class="terminal-line"><span class="purple">b7e9a1f</span> One-page file management for legal firms</div>
+                                <div class="terminal-line"><span class="purple">c4d5e8b</span> Added document categorization features</div>
+                                <div class="terminal-line"><span class="purple">d2a7f3c</span> Initial legal firm integration</div>
+                                <div class="terminal-line"><span class="purple">e9b4c1a</span> Project initialization</div>
+                            </div>
+                            
+                            <div class="terminal-line">
+                                <span class="prompt">$</span> <span class="command">echo "Legacy features integrated into Kairoku platform"</span>
+                            </div>
+                            <div class="output">
+                                <div class="terminal-line"><span class="string">Legacy features integrated into Kairoku platform</span></div>
+                                <div class="terminal-line"><span class="comment"># All Magnum capabilities enhanced and migrated to Kairoku</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Team Section -->
+        <section id="team" class="team-section">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">team_roster.json</span>
+                </div>
+                <div class="window-content">
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">cat /etc/team/founders.json | jq</span>
+                    </div>
+                    
+                    <div class="team-grid">
+                        <div class="team-member">
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">cto.json</span>
+                                </div>
+                                <div class="terminal-line">{</div>
+                                <div class="terminal-line">  <span class="string">"name"</span>: <span class="string">"Kanthi Kiran Bhargav"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"role"</span>: <span class="string">"Co-Founder & CTO"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"expertise"</span>: [</div>
+                                <div class="terminal-line">    <span class="string">"AI/ML Architecture"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"System Design"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Technical Leadership"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Python, Golang, TensorFlow"</span></div>
+                                <div class="terminal-line">  ],</div>
+                                <div class="terminal-line">  <span class="string">"focus"</span>: <span class="string">"Technical innovation & product development"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"experience_years"</span>: <span class="number">10</span>+</div>
+                                <div class="terminal-line">}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="team-member">
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="filename">ceo.json</span>
+                                </div>
+                                <div class="terminal-line">{</div>
+                                <div class="terminal-line">  <span class="string">"name"</span>: <span class="string">"Vivek KV"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"role"</span>: <span class="string">"Advisor"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"expertise"</span>: [</div>
+                                <div class="terminal-line">    <span class="string">"Data Engineering"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Artificial Intelligence"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Machine Learning"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Business Strategy"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Partnership Development"</span>,</div>
+                                <div class="terminal-line">    <span class="string">"Product Vision"</span></div>
+                                <div class="terminal-line">  ],</div>
+                                <div class="terminal-line">  <span class="string">"focus"</span>: <span class="string">"Scalable data solutions, AI-driven innovation & strategic growth"</span>,</div>
+                                <div class="terminal-line">  <span class="string">"experience_years"</span>: <span class="number">10</span>+</div>
+                                <div class="terminal-line">}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">ls -la /etc/team/engineers/</span>
+                    </div>
+                    <div class="output">
+                        <div class="terminal-line">total 2</div>
+                        <div class="terminal-line">drwxr-xr-x  2 root root 4096 Aug  6 10:00 .</div>
+                        <div class="terminal-line">drwxr-xr-x  3 root root 4096 Aug  6 10:00 ..</div>
+                        <div class="terminal-line">-rw-r--r--  1 root root  512 Aug  6 10:00 engineer_1.json</div>
+                        <div class="terminal-line">-rw-r--r--  1 root root  512 Aug  6 10:00 engineer_2.json</div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line"><span class="comment"># 2 talented engineers specializing in:</span></div>
+                        <div class="terminal-line"><span class="success">→</span> Full-stack development (React, Python, Golang)</div>
+                        <div class="terminal-line"><span class="success">→</span> Mobile development (Flutter)</div>
+                        <div class="terminal-line"><span class="success">→</span> AI/ML implementation (TensorFlow, RAG)</div>
+                        <div class="terminal-line"><span class="success">→</span> Cloud infrastructure (AWS, Docker, Kubernetes)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Technology Stack -->
+        <section class="tech-section">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">tech_stack.yaml</span>
+                </div>
+                <div class="window-content">
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">cat /etc/palamoor/tech_stack.yaml</span>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="filename">technology_preferences.yaml</span>
+                        </div>
+                        <div class="terminal-line"><span class="comment"># Palamoor Tech - Technology Stack & Preferences</span></div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line"><span class="purple">languages:</span></div>
+                        <div class="terminal-line">  <span class="purple">primary:</span></div>
+                        <div class="terminal-line">    - <span class="string">Python</span> <span class="comment"># AI/ML, Backend APIs</span></div>
+                        <div class="terminal-line">    - <span class="string">Golang</span> <span class="comment"># High-performance services</span></div>
+                        <div class="terminal-line">    - <span class="string">TypeScript</span> <span class="comment"># Frontend development</span></div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line"><span class="purple">frameworks:</span></div>
+                        <div class="terminal-line">  <span class="purple">frontend:</span></div>
+                        <div class="terminal-line">    - <span class="string">React</span> <span class="comment"># Web applications</span></div>
+                        <div class="terminal-line">    - <span class="string">Flutter</span> <span class="comment"># Cross-platform mobile</span></div>
+                        <div class="terminal-line">  <span class="purple">backend:</span></div>
+                        <div class="terminal-line">    - <span class="string">FastAPI</span> <span class="comment"># Python APIs</span></div>
+                        <div class="terminal-line">    - <span class="string">Gin</span> <span class="comment"># Golang services</span></div>
+                        <div class="terminal-line">  <span class="purple">ai_ml:</span></div>
+                        <div class="terminal-line">    - <span class="string">TensorFlow</span> <span class="comment"># Deep learning</span></div>
+                        <div class="terminal-line">    - <span class="string">RAG</span> <span class="comment"># Retrieval Augmented Generation</span></div>
+                        <div class="terminal-line">    - <span class="string">spaCy</span> <span class="comment"># NLP processing</span></div>
+                        <div class="terminal-line">    - <span class="string">BERT</span> <span class="comment"># Transformers</span></div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line"><span class="purple">databases:</span></div>
+                        <div class="terminal-line">  - <span class="string">PostgreSQL</span> <span class="comment"># Primary relational DB</span></div>
+                        <div class="terminal-line">  - <span class="string">MongoDB</span> <span class="comment"># Document store</span></div>
+                        <div class="terminal-line">  - <span class="string">Redis</span> <span class="comment"># Caching layer</span></div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line"><span class="purple">infrastructure:</span></div>
+                        <div class="terminal-line">  - <span class="string">Docker</span></div>
+                        <div class="terminal-line">  - <span class="string">Kubernetes</span></div>
+                        <div class="terminal-line">  - <span class="string">AWS/Azure</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="contact-section">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">contact_api.sh</span>
+                </div>
+                <div class="window-content">
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">curl -X GET https://palamoor.tech/api/contact</span>
+                    </div>
+                    <div class="code-block">
+                        <div class="terminal-line">{</div>
+                        <div class="terminal-line">  <span class="string">"company"</span>: <span class="string">"Palamoor Tech"</span>,</div>
+                        <div class="terminal-line">  <span class="string">"tagline"</span>: <span class="string">"AI Development Laboratory for Grassroots Innovation"</span>,</div>
+                        <div class="terminal-line">  <span class="string">"email"</span>: <span class="string">"hello@palamoor.tech"</span>,</div>
+                        <div class="terminal-line">  <span class="string">"business_email"</span>: <span class="string">"partnerships@palamoor.tech"</span>,</div>
+                        <div class="terminal-line">  <span class="string">"location"</span>: <span class="string">"Hyderabad, Telangana, India"</span>,</div>
+                        <div class="terminal-line">  <span class="string">"client_segments"</span>: [</div>
+                        <div class="terminal-line">    <span class="string">"Civil Societies"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Legal Consultants"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Startups"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Government Departments"</span></div>
+                        <div class="terminal-line">  ],</div>
+                        <div class="terminal-line">  <span class="string">"open_for"</span>: [</div>
+                        <div class="terminal-line">    <span class="string">"Strategic Partnerships"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Government Collaborations"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Pilot Projects"</span>,</div>
+                        <div class="terminal-line">    <span class="string">"Technical Consulting"</span></div>
+                        <div class="terminal-line">  ],</div>
+                        <div class="terminal-line">  <span class="string">"response_time"</span>: <span class="string">"< 24 hours"</span></div>
+                        <div class="terminal-line">}</div>
+                    </div>
+                    
+                    <div class="terminal-line">
+                        <span class="prompt">palamoor@tech:~$</span> <span class="command">echo "Let's build AI solutions for Tier-2 & Tier-3 India together!"</span>
+                    </div>
+                    <div class="output">
+                        <div class="terminal-line"><span class="success">Let's build AI solutions for Tier-2 & Tier-3 India together!</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="window">
+                <div class="window-header">
+                    <div class="window-controls">
+                        <div class="control-dot close"></div>
+                        <div class="control-dot minimize"></div>
+                        <div class="control-dot maximize"></div>
+                    </div>
+                    <span class="window-title">footer.sh</span>
+                </div>
+                <div class="window-content">
+                    <div class="footer-content">
+                        <div class="terminal-line">
+                            <span class="prompt">palamoor@tech:~$</span> <span class="command">cat /etc/motd</span>
+                        </div>
+                        <div class="output">
+                            <div class="terminal-line"></div>
+                            <div class="terminal-line"><span class="comment">╔═══════════════════════════════════════════════════════════════╗</span></div>
+                            <div class="terminal-line"><span class="comment">║                    PALAMOOR TECH - 2025                      ║</span></div>
+                            <div class="terminal-line"><span class="comment">║         AI Development Laboratory | Grassroots Innovation     ║</span></div>
+                            <div class="terminal-line"><span class="comment">║                                                               ║</span></div>
+                            <div class="terminal-line"><span class="comment">║    20+ Years Experience • 5 AI Platforms • 4 Team Members    ║</span></div>
+                            <div class="terminal-line"><span class="comment">║                                                               ║</span></div>
+                            <div class="terminal-line"><span class="comment">║  Building the future for Tier-2 and Tier-3 India through AI  ║</span></div>
+                            <div class="terminal-line"><span class="comment">╚═══════════════════════════════════════════════════════════════╝</span></div>
+                            <div class="terminal-line"></div>
+                            <div class="terminal-line"><span class="string">© 2025 Palamoor Tech. All rights reserved.</span></div>
+                            <div class="terminal-line"><span class="comment"># Version: 2.0.0 | Last Updated: August 2025</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Terminal cursor movement
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.querySelector('.terminal-cursor');
+            if (cursor) {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+            }
+        });
+
+        // Matrix rain effect
+        const canvas = document.querySelector('.matrix-bg');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const matrix = "PALAMOORTECH01AIMLNLP";
+        const matrixArray = matrix.split("");
+        
+        const fontSize = 10;
+        const columns = canvas.width / fontSize;
+        
+        const drops = [];
+        for(let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+        
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(13, 17, 23, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#00d26a';
+            ctx.font = fontSize + 'px monospace';
+            
+            for(let i = 0; i < drops.length; i++) {
+                const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        
+        setInterval(drawMatrix, 100);
+        
+        // Progress bar animations
+        window.addEventListener('load', () => {
+            const progressBars = document.querySelectorAll('.progress-fill');
+            progressBars.forEach((bar, index) => {
+                const width = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 1000 + (index * 200));
+            });
+        });
+        
+        // Smooth scrolling for navigation
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = link.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if(targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+        
+        // Typing effect for hero section
+        function typeWriter(element, text, speed = 50) {
+            let i = 0;
+            element.innerHTML = '';
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+        
+        // Initialize typing effects on load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const heroElements = document.querySelectorAll('.typing');
+                heroElements.forEach((element, index) => {
+                    setTimeout(() => {
+                        typeWriter(element, element.textContent, 30);
+                    }, index * 1000);
+                });
+            }, 500);
+        });
+        
+        // Resize handler for matrix effect
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // Console Easter Egg
+        console.log(`
+╔═══════════════════════════════════════════════════════════════╗
+║                    PALAMOOR TECH CONSOLE                     ║
+║                                                               ║
+║  Hey there, fellow developer! 👨‍💻                            ║
+║                                                               ║
+║  We're building AI solutions for grassroots India.           ║
+║  20+ years experience | 5 AI platforms | Data-driven focus   ║
+║                                                               ║
+║  Current Projects:                                            ║
+║  - Kairoku: Legal AI Platform                                ║
+║  - Nirvaha: Child Welfare Platform (Gov Partnership)         ║
+║  - Fakt Check: Media Bias Analyzer                           ║
+║  - Credo: Freelancer Productivity Suite                      ║
+║                                                               ║
+║  Want to join our mission? Email us at:                      ║
+║  hello@palamoor.tech                                          ║
+║                                                               ║
+║  Founders: Kanthi Kiran Bhargav (CEO) | Vivek KV              ║
+╚═══════════════════════════════════════════════════════════════╝
+        `);
+        
+        // Performance monitoring
+        if ('performance' in window) {
+            window.addEventListener('load', () => {
+                setTimeout(() => {
+                    const perfData = performance.getEntriesByType('navigation')[0];
+                    console.log(`Page loaded in ${Math.round(perfData.loadEventEnd - perfData.fetchStart)}ms`);
+                }, 0);
+            });
+        }
+    </script>
+
+<style>
+    .fab-toggle {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #00d26a;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+    }
+    @media (max-width: 768px) {
+        .fab-toggle {
+            display: none;
+        }
+    }
+</style>
+
+<button class="fab-toggle" title="Switch to Modern View">🏠</button>
+
+<script>
+document.querySelector('.fab-toggle').addEventListener('click', function() {
+    window.location.href = "index.html";
+});
+</script>
+
+</body>
+</html>
